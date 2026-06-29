@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>O Mistério do Museu</title>
+<style>
+  /* ====== PALETA E ESTILO GERAL (tema noir / investigação) ====== */
+  :root{
+    --bg:#0e1320; --bg2:#161d2e; --panel:#1c2436; --panel2:#232c42;
+    --gold:#f0c060; --gold-dim:#b8893a; --text:#e9ecf5; --muted:#9aa3b8;
+    --accent:#6ea8fe; --success:#69c98a; --danger:#e07a7a; --line:#2c3550;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0; height:100%;}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(1200px 600px at 50% -10%, #1a2236 0%, var(--bg) 60%);
+    color:var(--text); min-height:100vh; display:flex; align-items:flex-start;
+    justify-content:center; padding:16px;
+  }
+  h1,h2,h3{font-family:Georgia,"Times New Roman",serif; margin:0 0 8px;}
+  #app{width:100%; max-width:760px;}
+
+  .card{
+    background:linear-gradient(180deg,var(--panel) 0%, var(--bg2) 100%);
+    border:1px solid var(--line); border-radius:18px; padding:22px;
+    box-shadow:0 18px 50px rgba(0,0,0,.45);
+  }
+  .titulo-jogo{
+    font-size:34px; letter-spacing:.5px; color:var(--gold);
+    text-shadow:0 2px 18px rgba(240,192,96,.25);
+  }
+  .sub{color:var(--muted); font-size:15px; line-height:1.6;}
+
+  /* ====== HUD (barra de status no topo das fases) ====== */
+  .hud{
+    display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between;
+    align-items:center; margin-bottom:16px;
+  }
+  .badge{
+    background:var(--panel2); border:1px solid var(--line); border-radius:999px;
+    padding:7px 14px; font-size:14px; font-weight:600;
+  }
+  .badge b{color:var(--gold);}
+  .fase-nome{font-size:13px; letter-spacing:2px; text-transform:uppercase; color:var(--accent);}
+
+  /* ====== BOTÕES ====== */
+  .btn{
+    display:inline-block; cursor:pointer; border:none; border-radius:12px;
+    padding:14px 22px; font-size:16px; font-weight:700; color:#11151f;
+    background:linear-gradient(180deg,var(--gold) 0%, var(--gold-dim) 100%);
+    box-shadow:0 8px 22px rgba(240,192,96,.25); transition:transform .08s ease, filter .15s;
+    width:100%; margin-top:8px;
+  }
+  .btn:hover{filter:brightness(1.06);}
+  .btn:active{transform:translateY(2px);}
+  .btn.ghost{background:transparent; color:var(--text); border:1px solid var(--line); box-shadow:none;}
+
+  /* ====== GRADE DE OBJETOS (Fase 1) ====== */
+  .grade{
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr));
+    gap:12px; margin-top:6px;
+  }
+  .objeto{
+    background:var(--panel2); border:1px solid var(--line); border-radius:14px;
+    padding:16px 8px; text-align:center; cursor:pointer; user-select:none;
+    transition:transform .1s ease, border-color .15s, background .2s;
+  }
+  .objeto:hover{transform:translateY(-3px); border-color:var(--gold-dim);}
+  .objeto:active{transform:scale(.96);}
+  .objeto .emoji{font-size:40px; display:block; line-height:1;}
+  .objeto .nome{font-size:13px; color:var(--muted); margin-top:8px;}
+  .objeto.achado{
+    border-color:var(--success); background:rgba(105,201,138,.12);
+    cursor:default; pointer-events:none;
+  }
+  .objeto.achado .nome{color:var(--success); font-weight:700;}
+
+  /* ====== CAIXA DE MENSAGEM ====== */
+  .msg{
+    margin-top:16px; min-height:54px; border-radius:12px; padding:14px 16px;
+    background:var(--panel2); border:1px solid var(--line); font-size:15px; line-height:1.5;
+  }
+  .msg.ok{border-color:var(--success); background:rgba(105,201,138,.10);}
+  .msg.no{border-color:var(--danger);  background:rgba(224,122,122,.10);}
+
+  /* ====== SUSPEITOS (Fase 2) ====== */
+  .suspeitos{display:grid; grid-template-columns:1fr; gap:12px; margin-top:6px;}
+  @media(min-width:560px){ .suspeitos{grid-template-columns:repeat(3,1fr);} }
+  .suspeito{
+    background:var(--panel2); border:1px solid var(--line); border-radius:14px;
+    padding:16px; cursor:pointer; text-align:center; transition:transform .1s, border-color .15s;
+  }
+  .suspeito:hover{transform:translateY(-3px); border-color:var(--accent);}
+  .suspeito:active{transform:scale(.97);}
+  .suspeito .av{font-size:46px;}
+  .suspeito .nm{font-weight:700; margin-top:6px;}
+  .suspeito .ds{font-size:12.5px; color:var(--muted); margin-top:6px; line-height:1.45;}
+
+  .pistas-box{margin:12px 0; padding:12px 14px; border-radius:12px;
+    background:rgba(110,168,254,.08); border:1px solid var(--line);}
+  .pistas-box h3{font-size:14px; color:var(--accent); letter-spacing:1px; text-transform:uppercase;}
+  .pistas-box ul{margin:8px 0 0; padding-left:20px; color:var(--text); font-size:14.5px; line-height:1.6;}
+
+  .center{text-align:center;}
+  .mt{margin-top:14px;}
+  .divisor{height:1px; background:var(--line); margin:18px 0;}
+  .fade{animation:fade .35s ease;}
+  @keyframes fade{from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;}}
+  .estrelas{font-size:30px; letter-spacing:4px;}
+</style>
+</head>
+<body>
+  <div id="app"></div>
+
+<script>
+/* =====================================================================
+   O MISTÉRIO DO MUSEU  —  jogo de investigação (point & click)
+   Funciona por CLIQUE (desktop) ou TOQUE (celular).
+   Estado do jogo guardado na variável "estado" (em memória).
+   ===================================================================== */
+
+const app = document.getElementById('app');
+
+// ---- ESTADO GLOBAL DO JOGO ----
+let estado = {
+  tela: 'menu',     // controla qual tela aparece
+  pontos: 0,        // pontuação acumulada
+  pistas: [],       // ids das pistas já encontradas
+  tentativas: 3     // tentativas na fase 2
+};
+
+// ---- FASE 1: objetos da cena do crime ----
+// "pista:true" são os 3 itens importantes; o resto são distrações.
+const OBJETOS = [
+  {id:'luva',   emoji:'🧤', nome:'Luva de couro', pista:true,
+    texto:'PISTA! Uma luva de couro tamanho grande caída perto da vitrine. Quem a perdeu manuseava as relíquias com luvas.'},
+  {id:'cabelo', emoji:'🧶', nome:'Fio no chão',   pista:true,
+    texto:'PISTA! Um fio de cabelo ruivo preso na moldura quebrada. O ladrão tinha cabelo ruivo.'},
+  {id:'lenco',  emoji:'🌸', nome:'Lenço perfumado',pista:true,
+    texto:'PISTA! Um lenço esquecido com forte cheiro de jasmim. O ladrão usava perfume de jasmim.'},
+  {id:'quadro', emoji:'🖼️', nome:'Quadro torto',  pista:false,
+    texto:'O quadro está levemente torto, mas atrás dele não há nada de útil.'},
+  {id:'relogio',emoji:'🕰️', nome:'Relógio parado',pista:false,
+    texto:'O relógio parou às 23h47. Curioso, mas não ajuda a identificar ninguém.'},
+  {id:'janela', emoji:'🪟', nome:'Janela',         pista:false,
+    texto:'A janela está trancada por dentro. O ladrão saiu pela porta principal.'},
+  {id:'lixo',   emoji:'🗑️', nome:'Lixeira',        pista:false,
+    texto:'Só papéis amassados e uma garrafa vazia. Nada relevante.'},
+  {id:'chave',  emoji:'🗝️', nome:'Chaveiro',       pista:false,
+    texto:'Um chaveiro do zelador, já recolhido pela polícia. Sem importância.'}
+];
+
+// ---- FASE 2: suspeitos ----
+const CULPADO = 'helena';
+const SUSPEITOS = [
+  {id:'bernardo', av:'👮', nm:'Sr. Bernardo (segurança)',
+    ds:'Cabelo grisalho, mãos grandes. Estava no portão a noite toda.'},
+  {id:'helena',   av:'👩‍🦰', nm:'Dra. Helena (historiadora)',
+    ds:'Cabelo ruivo, usa luvas de couro para tocar nas peças e perfume de jasmim.'},
+  {id:'tomas',    av:'🧑', nm:'Sr. Tomás (faxineiro)',
+    ds:'Cabelo escuro, mãos pequenas. Tem álibi confirmado por câmeras.'}
+];
+
+// =================== FUNÇÕES DE TROCA DE TELA ===================
+function ir(tela){ estado.tela = tela; render(); }
+
+function reiniciarTudo(){
+  estado = {tela:'menu', pontos:0, pistas:[], tentativas:3};
+  render();
+}
+
+// =================== EVENTO: investigar objeto (Fase 1) ===================
+function investigar(id){
+  const obj = OBJETOS.find(o=>o.id===id);
+  const msg = document.getElementById('mensagem');
+
+  if(obj.pista){
+    if(!estado.pistas.includes(id)){
+      estado.pistas.push(id);     // guarda a pista
+      estado.pontos += 100;       // soma pontos (lógica de pontuação)
+      // marca o objeto como encontrado na tela
+      const el = document.querySelector('[data-id="'+id+'"]');
+      if(el) el.classList.add('achado');
+      msg.className = 'msg ok';
+      msg.textContent = '✔ ' + obj.texto;
+      atualizarHUD();
+      // se achou as 3 pistas, libera o botão de avançar
+      if(estado.pistas.length === 3){
+        document.getElementById('avancar').style.display = 'block';
+      }
+    }
+  } else {
+    // distração: apenas mostra um texto
+    msg.className = 'msg';
+    msg.textContent = obj.texto;
+  }
+}
+
+function atualizarHUD(){
+  const p = document.getElementById('hud-pontos');
+  const c = document.getElementById('hud-pistas');
+  if(p) p.innerHTML = 'Pontos: <b>'+estado.pontos+'</b>';
+  if(c) c.innerHTML = 'Pistas: <b>'+estado.pistas.length+'/3</b>';
+}
+
+// =================== EVENTO: acusar suspeito (Fase 2) ===================
+function acusar(id){
+  const msg = document.getElementById('mensagem');
+  if(id === CULPADO){
+    // bônus por acertar com mais tentativas restantes
+    const bonus = estado.tentativas === 3 ? 200 : (estado.tentativas === 2 ? 120 : 60);
+    estado.pontos += bonus;
+    ir('vitoria');
+  } else {
+    estado.tentativas -= 1;
+    if(estado.tentativas <= 0){
+      ir('derrota');
+    } else {
+      msg.className = 'msg no';
+      msg.innerHTML = '✘ Acusação errada! As pistas (luva, cabelo ruivo e jasmim) não combinam com esse suspeito. '
+                    + 'Tentativas restantes: <b>'+estado.tentativas+'</b>';
+      const t = document.getElementById('hud-tent');
+      if(t) t.innerHTML = 'Tentativas: <b>'+estado.tentativas+'</b>';
+    }
+  }
+}
+
+// =================== RENDERIZAÇÃO DAS TELAS ===================
+function render(){
+  let html = '';
+
+  // ---------- MENU INICIAL ----------
+  if(estado.tela === 'menu'){
+    html = `
+      <div class="card fade center">
+        <div style="font-size:64px">🔍</div>
+        <h1 class="titulo-jogo">O Mistério do Museu</h1>
+        <p class="sub">Uma relíquia rara desapareceu da galeria principal durante a noite.
+        Você é o(a) detetive convocado(a) para resolver o caso. Investigue a cena,
+        reúna as pistas e descubra <b>quem é o ladrão</b>.</p>
+        <div class="divisor"></div>
+        <p class="sub" style="margin-bottom:14px">🎯 <b>Como jogar:</b> toque ou clique nos objetos para investigar.
+        Encontre as 3 pistas para avançar. Depois, use o raciocínio para acusar o culpado certo.</p>
+        <button class="btn" onclick="ir('fase1')">Iniciar Investigação</button>
+      </div>`;
+  }
+
+  // ---------- FASE 1 ----------
+  else if(estado.tela === 'fase1'){
+    const objetosHTML = OBJETOS.map(o => `
+      <div class="objeto ${estado.pistas.includes(o.id)?'achado':''}" data-id="${o.id}" onclick="investigar('${o.id}')">
+        <span class="emoji">${o.emoji}</span>
+        <span class="nome">${o.nome}</span>
+      </div>`).join('');
+
+    html = `
+      <div class="card fade">
+        <div class="hud">
+          <span class="fase-nome">Fase 1 — A Cena do Crime</span>
+          <span class="badge" id="hud-pontos">Pontos: <b>${estado.pontos}</b></span>
+          <span class="badge" id="hud-pistas">Pistas: <b>${estado.pistas.length}/3</b></span>
+        </div>
+        <p class="sub">🎯 <b>Objetivo:</b> investigar a galeria e encontrar as <b>3 pistas</b> escondidas
+        entre os objetos. Cuidado: alguns itens são só distrações!</p>
+        <div class="grade">${objetosHTML}</div>
+        <div class="msg" id="mensagem">Toque em um objeto para começar a investigar...</div>
+        <button class="btn" id="avancar" style="display:${estado.pistas.length===3?'block':'none'}" onclick="ir('transicao')">
+          Pistas reunidas — Avançar para a Fase 2 →
+        </button>
+      </div>`;
+  }
+
+  // ---------- TRANSIÇÃO ENTRE FASES ----------
+  else if(estado.tela === 'transicao'){
+    html = `
+      <div class="card fade center">
+        <div style="font-size:56px">🚪</div>
+        <h2 style="color:var(--gold)">Fase concluída!</h2>
+        <p class="sub">Com a luva de couro, o fio de cabelo ruivo e o lenço com cheiro de jasmim em mãos,
+        você segue para a sala de interrogatório. Três suspeitos aguardam.
+        Apenas um combina com <b>todas</b> as pistas...</p>
+        <button class="btn" onclick="ir('fase2')">Interrogar os suspeitos →</button>
+      </div>`;
+  }
+
+  // ---------- FASE 2 ----------
+  else if(estado.tela === 'fase2'){
+    const susHTML = SUSPEITOS.map(s => `
+      <div class="suspeito" onclick="acusar('${s.id}')">
+        <div class="av">${s.av}</div>
+        <div class="nm">${s.nm}</div>
+        <div class="ds">${s.ds}</div>
+      </div>`).join('');
+
+    html = `
+      <div class="card fade">
+        <div class="hud">
+          <span class="fase-nome">Fase 2 — A Dedução Final</span>
+          <span class="badge" id="hud-tent">Tentativas: <b>${estado.tentativas}</b></span>
+        </div>
+        <div class="pistas-box">
+          <h3>🔎 Pistas coletadas</h3>
+          <ul>
+            <li>Luva de couro tamanho grande</li>
+            <li>Fio de cabelo <b>ruivo</b></li>
+            <li>Cheiro de <b>jasmim</b> no lenço</li>
+          </ul>
+        </div>
+        <p class="sub">🎯 <b>Objetivo:</b> cruze as pistas com o perfil de cada suspeito e
+        <b>acuse o ladrão</b>. Você tem 3 tentativas.</p>
+        <div class="suspeitos">${susHTML}</div>
+        <div class="msg" id="mensagem">Quem combina com as 3 pistas? Toque em um suspeito para acusar.</div>
+      </div>`;
+  }
+
+  // ---------- VITÓRIA ----------
+  else if(estado.tela === 'vitoria'){
+    html = `
+      <div class="card fade center">
+        <div style="font-size:64px">🏆</div>
+        <h1 style="color:var(--gold)">Caso Resolvido!</h1>
+        <p class="sub">Você acusou corretamente a <b>Dra. Helena</b>. Confrontada com a luva,
+        o cabelo ruivo e o perfume de jasmim, ela confessou o roubo da relíquia.
+        O museu está em segurança graças à sua investigação!</p>
+        <div class="divisor"></div>
+        <p class="estrelas">⭐⭐⭐</p>
+        <p class="sub">Pontuação final: <b style="color:var(--gold); font-size:22px">${estado.pontos}</b> pontos</p>
+        <button class="btn" onclick="reiniciarTudo()">Jogar novamente</button>
+      </div>`;
+  }
+
+  // ---------- DERROTA (acabaram as tentativas) ----------
+  else if(estado.tela === 'derrota'){
+    html = `
+      <div class="card fade center">
+        <div style="font-size:60px">🕵️</div>
+        <h2 style="color:var(--danger)">O ladrão escapou...</h2>
+        <p class="sub">As acusações erradas alertaram o verdadeiro culpado, que fugiu.
+        Mas o detetive nunca desiste! Reveja as pistas e tente de novo.</p>
+        <button class="btn" onclick="estado.tentativas=3; ir('fase2')">Tentar a Fase 2 novamente</button>
+        <button class="btn ghost" onclick="reiniciarTudo()">Reiniciar o jogo</button>
+      </div>`;
+  }
+
+  app.innerHTML = html;
+}
+
+// inicia o jogo
+render();
+</script>
+</body>
+</html>
